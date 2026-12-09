@@ -175,6 +175,9 @@ class PhotoStorageFlowTest extends TestCase
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame('image/jpeg', $response->headers->get('Content-Type'));
 
+        // The moderation frontend appends a cacheBuster to every image URL.
+        $this->get($path . '&cacheBuster=1796813596435-vxqim3wllwe')->assertOk();
+
         // Without (or with a tampered) signature: refused.
         $this->get("/v2/moderation/photos/{$pending->_id}/image")->assertForbidden();
         $this->get(str_replace((string) $pending->_id, (string) $approved->_id, $path))->assertForbidden();

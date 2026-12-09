@@ -94,8 +94,10 @@ Route::group(['prefix' => 'v2'], function () {
 
     // The photo file for moderators: a short-lived signed URL (from the
     // moderation listing) instead of the key header, so it works in <img src>.
+    // The moderation frontend appends a `cacheBuster` to every image URL, so
+    // it is left out of the signature.
     Route::get('moderation/photos/{photoId}/image', '\App\Http\Controllers\PhotoModerationController@image')
-        ->middleware('signed:relative')
+        ->middleware('signed:relative,cacheBuster')
         ->name('moderation.photos.image');
 
     Route::group(['prefix' => 'weather'], function () {
