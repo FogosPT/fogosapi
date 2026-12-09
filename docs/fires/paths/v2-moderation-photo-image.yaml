@@ -8,7 +8,8 @@ get:
     returns this route as a **signed, expiring URL** (`expires` +
     `signature` query parameters, 120 min by default,
     `PHOTO_PENDING_URL_TTL_MINUTES`). It works in an `<img src>` without the
-    `key` header. Responses are `Cache-Control: private, no-store`.
+    `key` header. Responses are `Cache-Control: private, no-store`. Any other
+    query parameter invalidates the signature, except `cacheBuster`.
   tags:
     - Moderation
   parameters:
@@ -26,6 +27,12 @@ get:
     - name: signature
       in: query
       required: true
+      schema:
+        type: string
+    - name: cacheBuster
+      in: query
+      required: false
+      description: Ignored; not part of the signature.
       schema:
         type: string
   responses:
