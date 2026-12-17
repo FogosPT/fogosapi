@@ -1,5 +1,5 @@
-# Pinned to the patch release: >= 8.3.36 fixes CVE-2026-109618 / CVE-2026-109619 (RCE).
-FROM php:8.3.36-fpm-bookworm
+# Pinned to the patch release: >= 8.3.36 fixes CVE-2026-109618 / CVE-2026-109619 (RCE); 8.3.38 is the 2026-12-17 critical security release.
+FROM php:8.3.38-fpm-bookworm
 
 LABEL description="Fogos.pt API Production PHP 8.3 image"
 LABEL org.opencontainers.image.source="https://github.com/FogosPT/fogosapi"

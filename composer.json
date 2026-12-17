@@ -58,7 +58,7 @@
             "composer/package-versions-deprecated": true
         },
         "platform": {
-            "php": "8.3.36"
+            "php": "8.3.38"
         }
     },
     "minimum-stability": "dev",
