@@ -37,17 +37,23 @@ class ProcessOcorrenciasSite extends Job
             $features = $this->fetchAllFeatures();
         } catch (ClientException $e) {
             DiscordTool::postError('Error OcorrenciasSite API => ' . $e->getCode() . ' => ' . $e->getMessage());
+            AnepcFeedHealth::recordFailure();
+
             return;
         } catch (\GuzzleHttp\Exception\GuzzleException|\RuntimeException $e) {
             // Network errors / 5xx / an incomplete page set: skip this run
             // (retrying immediately rarely helps; the next run is in 2 min and
             // AnepcFeedHealth alerts if the feed stays down).
             Log::warning('OcorrenciasSite fetch failed: ' . $e->getMessage());
+            AnepcFeedHealth::recordFailure();
+
             return;
         }
 
         if (empty($features)) {
             Log::debug('empty OcorrenciasSite features, returning');
+            AnepcFeedHealth::recordFailure();
+
             return;
         }
 

@@ -24,6 +24,11 @@
         <!-- postError() ignores DISCORD_ENABLE; blank its webhook in tests. -->
         <env name="DISCORD_WEBHOOK_ID_ERRORS" value="" force="true"/>
         <server name="DISCORD_WEBHOOK_ID_ERRORS" value="" force="true"/>
+        <!-- Never send real email from tests. -->
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <server name="MAIL_MAILER" value="array" force="true"/>
+        <env name="ANEPC_ALERT_EMAIL" value="" force="true"/>
+        <server name="ANEPC_ALERT_EMAIL" value="" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
     </php>
 </phpunit>

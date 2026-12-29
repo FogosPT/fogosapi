@@ -2,9 +2,12 @@
 
 namespace App\Support;
 
+use App\Mail\AnepcFeedStale;
 use App\Tools\DiscordTool;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Tracks whether the ANEPC feed (OcorrenciasSite) is still moving.
@@ -47,6 +50,16 @@ class AnepcFeedHealth
         self::notifyTransition();
     }
 
+    /**
+     * A run that got no usable snapshot (feed down or empty): nothing to
+     * record, but the outage still has to be announced once it lasts longer
+     * than the stale window.
+     */
+    public static function recordFailure(): void
+    {
+        self::notifyTransition();
+    }
+
     public static function isStale(): bool
     {
         $lastDataAt = self::lastDataAt();
@@ -79,6 +92,7 @@ class AnepcFeedHealth
                 $since = self::lastDataAt() ?? Carbon::now();
                 Cache::forever(self::STALE_SINCE, $since->getTimestamp());
                 DiscordTool::postError('ANEPC sem atualizar desde '.$since->format('d-m-Y H:i').' — ICNF passa a fonte principal');
+                self::emailStale($since);
             }
 
             return;
@@ -88,6 +102,24 @@ class AnepcFeedHealth
             Cache::forget(self::STALE_SINCE);
             $minutes = (int) Carbon::createFromTimestamp((int) $staleSince)->diffInMinutes(Carbon::now());
             DiscordTool::postError('ANEPC voltou após '.$minutes.' minutos sem atualizar — ANEPC volta a ser a fonte principal');
+        }
+    }
+
+    /**
+     * Queued, so a slow or failing mail API never holds the ingestion.
+     */
+    private static function emailStale(Carbon $since): void
+    {
+        $to = config('services.anepc.alert_email');
+
+        if (empty($to)) {
+            return;
+        }
+
+        try {
+            Mail::to($to)->queue(new AnepcFeedStale($since->format('d-m-Y H:i')));
+        } catch (\Throwable $e) {
+            Log::error('ANEPC stale email not queued: '.$e->getMessage());
         }
     }
 
