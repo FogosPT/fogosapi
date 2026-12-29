@@ -1,6 +1,11 @@
 <?php
 
 return [
+    // Emailed once each time the ANEPC feed stops updating; empty disables.
+    'anepc' => [
+        'alert_email' => env('ANEPC_ALERT_EMAIL'),
+    ],
+
     // Cache purge of deleted photo URLs on cdn.fogos.pt (token with
     // Zone → Cache Purge on the fogos.pt zone).
     'cloudflare' => [
