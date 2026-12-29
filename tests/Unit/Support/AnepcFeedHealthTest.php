@@ -130,6 +130,24 @@ class AnepcFeedHealthTest extends TestCase
     }
 
     /** @test */
+    public function a_failure_on_a_cold_cache_waits_for_the_stale_window(): void
+    {
+        Mail::fake();
+        config(['services.anepc.alert_email' => 'ops@example.com']);
+
+        AnepcFeedHealth::recordFailure();
+        $this->assertTrue(AnepcFeedHealth::isStale());
+        Mail::assertNothingQueued();
+
+        Carbon::setTestNow(Carbon::now()->addMinutes(45));
+        AnepcFeedHealth::recordFailure();
+        AnepcFeedHealth::recordFailure();
+
+        Mail::assertQueuedCount(1);
+        Mail::assertQueued(AnepcFeedStale::class, fn (AnepcFeedStale $mail) => $mail->since === '26-10-2026 15:00');
+    }
+
+    /** @test */
     public function it_does_not_email_without_an_address(): void
     {
         Mail::fake();

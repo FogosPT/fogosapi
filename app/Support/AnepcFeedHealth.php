@@ -22,6 +22,7 @@ class AnepcFeedHealth
     public const LAST_DATA_AT = 'anepc:last_data_at';
     public const LAST_HASH = 'anepc:last_hash';
     public const STALE_SINCE = 'anepc:stale_since';
+    public const FIRST_FAILURE_AT = 'anepc:first_failure_at';
 
     private const DEFAULT_STALE_MINUTES = 30;
 
@@ -45,6 +46,7 @@ class AnepcFeedHealth
 
         if ($dataAt !== null) {
             Cache::forever(self::LAST_DATA_AT, $dataAt);
+            Cache::forget(self::FIRST_FAILURE_AT);
         }
 
         self::notifyTransition();
@@ -57,6 +59,16 @@ class AnepcFeedHealth
      */
     public static function recordFailure(): void
     {
+        // Never had data (cold cache): isStale() is already true, so ICNF
+        // leads, but the alert waits for the window from the first failure.
+        if (self::lastDataAt() === null) {
+            Cache::add(self::FIRST_FAILURE_AT, Carbon::now()->getTimestamp());
+
+            if (self::firstFailureAt()->diffInMinutes(Carbon::now()) <= self::staleMinutes()) {
+                return;
+            }
+        }
+
         self::notifyTransition();
     }
 
@@ -83,13 +95,20 @@ class AnepcFeedHealth
         return (int) env('ANEPC_STALE_MINUTES', self::DEFAULT_STALE_MINUTES);
     }
 
+    private static function firstFailureAt(): ?Carbon
+    {
+        $ts = Cache::get(self::FIRST_FAILURE_AT);
+
+        return $ts === null ? null : Carbon::createFromTimestamp((int) $ts, 'Europe/Lisbon');
+    }
+
     private static function notifyTransition(): void
     {
         $staleSince = Cache::get(self::STALE_SINCE);
 
         if (self::isStale()) {
             if ($staleSince === null) {
-                $since = self::lastDataAt() ?? Carbon::now();
+                $since = self::lastDataAt() ?? self::firstFailureAt() ?? Carbon::now();
                 Cache::forever(self::STALE_SINCE, $since->getTimestamp());
                 DiscordTool::postError('ANEPC sem atualizar desde '.$since->format('d-m-Y H:i').' — ICNF passa a fonte principal');
                 self::emailStale($since);
